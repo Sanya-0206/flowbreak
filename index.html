@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1D9E75">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FlowBreak">
+  <meta name="description" content="Smart wellness scheduler for students and working professionals">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>FlowBreak</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeede9;
+      --text: #1a1a1a;
+      --text-secondary: #6b6b67;
+      --text-tertiary: #a0a09c;
+      --border: rgba(0,0,0,0.12);
+      --border-med: rgba(0,0,0,0.22);
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --green-dark: #085041;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --amber-dark: #633806;
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --blue-dark: #042C53;
+      --purple: #534AB7;
+      --purple-light: #EEEDFE;
+      --purple-dark: #26215C;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --bg-secondary: #2c2c2e;
+        --bg-tertiary: #3a3a3c;
+        --text: #f2f2f7;
+        --text-secondary: #aeaeb2;
+        --text-tertiary: #636366;
+        --border: rgba(255,255,255,0.1);
+        --border-med: rgba(255,255,255,0.2);
+        --green-light: #0a3d2b;
+        --green-dark: #9FE1CB;
+        --amber-light: #3d2a08;
+        --amber-dark: #FAC775;
+        --blue-light: #0c2240;
+        --blue-dark: #B5D4F4;
+        --purple-light: #1e1a4a;
+        --purple-dark: #CECBF6;
+      }
+    }
+
+    html, body { height: 100%; background: var(--bg-tertiary); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--text); }
+
+    .app-shell { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-tertiary); }
+
+    /* Header */
+    .header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 14px 20px 12px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 34px; height: 34px; background: var(--green); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+    .logo-icon i { color: #fff; font-size: 19px; }
+    .logo-text { font-size: 18px; font-weight: 600; color: var(--text); }
+    .logo-sub { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+    #clock { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+    /* Nav */
+    .bottom-nav { background: var(--bg); border-top: 0.5px solid var(--border); display: flex; padding: 0 8px; padding-bottom: env(safe-area-inset-bottom, 0); position: sticky; bottom: 0; z-index: 10; }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; border: none; background: transparent; cursor: pointer; color: var(--text-tertiary); transition: color .15s; }
+    .nav-btn.active { color: var(--green); }
+    .nav-btn i { font-size: 22px; }
+    .nav-btn span { font-size: 10px; font-weight: 500; }
+
+    /* Content */
+    .content { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .section { display: none; flex-direction: column; gap: 12px; }
+    .section.active { display: flex; }
+
+    /* Cards */
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+    .card-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+
+    /* Timeline bar */
+    .timeline-bar { height: 30px; border-radius: 8px; background: var(--bg-secondary); position: relative; overflow: hidden; margin-bottom: 8px; }
+    .tl-block { position: absolute; height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; overflow: hidden; white-space: nowrap; padding: 0 3px; }
+    .tl-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-tertiary); }
+
+    /* Schedule blocks */
+    .schedule-block { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .block-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+    .block-title { font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .block-body { padding: 0 16px 12px; }
+    .col-labels { display: grid; grid-template-columns: 1fr 78px 78px 30px; gap: 6px; margin-bottom: 5px; }
+    .col-label { font-size: 10px; color: var(--text-tertiary); padding-left: 2px; }
+    .entry-row { display: grid; grid-template-columns: 1fr 78px 78px 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .entry-row input { font-size: 13px; padding: 6px 8px; height: 34px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--bg-secondary); color: var(--text); width: 100%; outline: none; }
+    .entry-row input:focus { border-color: var(--green); }
+    .del-btn { width: 30px; height: 30px; border-radius: 7px; border: 0.5px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+    .del-btn:hover, .del-btn:active { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+    .add-btn { width: 100%; padding: 9px; border-radius: 8px; border: 0.5px dashed var(--border-med); background: transparent; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; margin-top: 2px; }
+    .add-btn:hover, .add-btn:active { background: var(--bg-secondary); color: var(--text); }
+
+    /* Sleep */
+    .sleep-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+    .sleep-row input[type="time"] { width: 100%; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--bg-secondary); color: var(--text); outline: none; }
+    .sleep-row input:focus { border-color: var(--purple); }
+
+    /* Primary button */
+    .primary-btn { width: 100%; padding: 14px; background: var(--green); color: #fff; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .primary-btn:active { opacity: .85; transform: scale(.99); }
+
+    /* Break items */
+    .break-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); }
+    .break-time { font-size: 14px; font-weight: 500; color: var(--text); }
+    .break-dur-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .badge { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+    .badge-short { background: var(--green-light); color: var(--green-dark); }
+    .badge-long { background: var(--amber-light); color: var(--amber-dark); }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-tertiary); }
+    .empty-state i { font-size: 32px; display: block; margin-bottom: 8px; opacity: .4; }
+    .empty-state p { font-size: 13px; }
+
+    /* Activities */
+    .activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .act-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px; cursor: pointer; position: relative; transition: border-color .15s; }
+    .act-card.selected { border-color: var(--green); border-width: 1.5px; }
+    .act-card.selected::after { content: '✓'; position: absolute; top: 9px; right: 11px; font-size: 12px; color: var(--green); font-weight: 600; }
+    .act-card i.act-icon { font-size: 22px; color: var(--green); display: block; margin-bottom: 8px; }
+    .act-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+    .act-desc { font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+    .dur-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .dur-opt { font-size: 11px; padding: 3px 8px; border-radius: 20px; border: 0.5px solid var(--border); cursor: pointer; color: var(--text-secondary); background: var(--bg-secondary); }
+    .dur-opt.active { background: var(--green-light); color: var(--green-dark); border-color: #9FE1CB; }
+
+    /* Chips */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 12px; padding: 6px 12px; border-radius: 20px; border: 0.5px solid var(--border); cursor: pointer; color: var(--text-secondary); background: var(--bg-secondary); transition: all .1s; }
+    .chip.active { background: var(--green-light); color: var(--green-dark); border-color: #9FE1CB; }
+
+    /* Metrics */
+    .metric-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .metric-card { background: var(--bg-secondary); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
+    .metric-val { font-size: 26px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .metric-label { font-size: 11px; color: var(--text-secondary); }
+
+    /* Mood */
+    .mood-row { display: flex; gap: 6px; }
+    .mood-btn { flex: 1; padding: 10px 4px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-secondary); cursor: pointer; font-size: 22px; text-align: center; transition: all .15s; }
+    .mood-btn.selected { border-color: var(--green); background: var(--green-light); }
+    #mood-feedback { font-size: 13px; color: var(--text-secondary); margin-top: 10px; min-height: 18px; line-height: 1.4; }
+
+    /* Progress */
+    .progress-wrap { margin-bottom: 12px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+    .progress-track { height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+
+    /* Notifications */
+    .notif-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); }
+    .notif-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-icon.teal { background: var(--green-light); }
+    .notif-icon.teal i { color: var(--green); font-size: 17px; }
+    .notif-icon.amber { background: var(--amber-light); }
+    .notif-icon.amber i { color: var(--amber); font-size: 17px; }
+    .notif-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+    .notif-body { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+    .notif-time { font-size: 11px; color: var(--text-tertiary); margin-left: auto; white-space: nowrap; padding-left: 8px; flex-shrink: 0; }
+
+    /* Next break hint */
+    .next-break-hint { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .next-break-hint strong { color: var(--text); font-weight: 500; }
+
+    /* Scrollbar */
+    .content::-webkit-scrollbar { width: 3px; }
+    .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon"><i class="ti ti-leaf"></i></div>
+      <div>
+        <div class="logo-text">FlowBreak</div>
+        <div class="logo-sub">Wellness scheduler</div>
+      </div>
+    </div>
+    <div id="clock"></div>
+  </header>
+
+  <main class="content">
+
+    <!-- SCHEDULE -->
+    <div class="section active" id="tab-schedule">
+      <div class="card">
+        <div class="card-label">Today's energy map</div>
+        <div class="timeline-bar" id="timeline-bar"></div>
+        <div class="tl-labels"><span>6 AM</span><span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span><span>9 PM</span></div>
+      </div>
+
+      <div class="schedule-block">
+        <div class="block-header">
+          <div class="block-title"><i class="ti ti-school" style="color:var(--green)"></i> School</div>
+        </div>
+        <div class="block-body">
+          <div class="col-labels"><span class="col-label">Class / subject</span><span class="col-label">Start</span><span class="col-label">End</span><span></span></div>
+          <div id="school-entries"></div>
+          <button class="add-btn" onclick="addEntry('school')"><i class="ti ti-plus"></i> Add class</button>
+        </div>
+      </div>
+
+      <div class="schedule-block">
+        <div class="block-header">
+          <div class="block-title"><i class="ti ti-trophy" style="color:var(--amber)"></i> Extracurriculars</div>
+        </div>
+        <div class="block-body">
+          <div class="col-labels"><span class="col-label">Activity</span><span class="col-label">Start</span><span class="col-label">End</span><span></span></div>
+          <div id="extra-entries"></div>
+          <button class="add-btn" onclick="addEntry('extra')"><i class="ti ti-plus"></i> Add activity</button>
+        </div>
+      </div>
+
+      <div class="schedule-block">
+        <div class="block-header">
+          <div class="block-title"><i class="ti ti-briefcase" style="color:var(--blue)"></i> Work</div>
+        </div>
+        <div class="block-body">
+          <div class="col-labels"><span class="col-label">Role / task</span><span class="col-label">Start</span><span class="col-label">End</span><span></span></div>
+          <div id="work-entries"></div>
+          <button class="add-btn" onclick="addEntry('work')"><i class="ti ti-plus"></i> Add shift</button>
+        </div>
+      </div>
+
+      <div class="schedule-block">
+        <div class="block-header">
+          <div class="block-title"><i class="ti ti-moon" style="color:var(--purple)"></i> Sleep schedule</div>
+        </div>
+        <div class="block-body">
+          <div class="sleep-row">
+            <div><div class="field-label">Bedtime</div><input type="time" id="sleep-start" value="22:30" oninput="buildTimeline()"></div>
+            <div><div class="field-label">Wake up</div><input type="time" id="sleep-end" value="06:30" oninput="buildTimeline()"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" onclick="analyzeBreaks()">Analyze my schedule <i class="ti ti-arrow-right"></i></button>
+    </div>
+
+    <!-- BREAKS -->
+    <div class="section" id="tab-breaks">
+      <div class="card">
+        <div class="card-label">Break windows today</div>
+        <div class="timeline-bar" id="timeline-bar-2"></div>
+        <div class="tl-labels"><span>6 AM</span><span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span><span>9 PM</span></div>
+      </div>
+      <div id="break-list-container"></div>
+    </div>
+
+    <!-- ACTIVITIES -->
+    <div class="section" id="tab-activities">
+      <div class="card">
+        <div class="card-label">Next break suggestion</div>
+        <div class="next-break-hint" id="next-break-hint">Add your schedule to get personalized suggestions.</div>
+      </div>
+      <div class="activity-grid" id="activity-grid"></div>
+      <div class="card">
+        <div class="card-label" style="margin-bottom:10px">Intensity</div>
+        <div class="chip-row" id="intensity-chips">
+          <div class="chip active" onclick="toggleChip(this)">Gentle</div>
+          <div class="chip" onclick="toggleChip(this)">Moderate</div>
+          <div class="chip" onclick="toggleChip(this)">Active</div>
+        </div>
+        <div class="card-label" style="margin-top:14px;margin-bottom:10px">Environment</div>
+        <div class="chip-row">
+          <div class="chip active" onclick="toggleChip(this)">Indoors</div>
+          <div class="chip active" onclick="toggleChip(this)">Outdoors</div>
+          <div class="chip" onclick="toggleChip(this)">At desk</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WELLNESS -->
+    <div class="section" id="tab-burnout">
+      <div class="metric-row">
+        <div class="metric-card"><div class="metric-val" id="m-sleep">—</div><div class="metric-label">Sleep hrs</div></div>
+        <div class="metric-card"><div class="metric-val" id="m-breaks">0</div><div class="metric-label">Breaks</div></div>
+        <div class="metric-card"><div class="metric-val" id="m-score">—</div><div class="metric-label">Wellness</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">How are you feeling?</div>
+        <div class="mood-row" id="mood-row">
+          <button class="mood-btn" onclick="setMood(this,1)" title="Exhausted">😴</button>
+          <button class="mood-btn" onclick="setMood(this,2)" title="Tired">😔</button>
+          <button class="mood-btn" onclick="setMood(this,3)" title="Okay">😐</button>
+          <button class="mood-btn" onclick="setMood(this,4)" title="Good">🙂</button>
+          <button class="mood-btn" onclick="setMood(this,5)" title="Energized">😄</button>
+        </div>
+        <div id="mood-feedback"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Daily balance</div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Scheduled time</span><span id="prog-sched-val">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-sched" style="width:0%;background:var(--green)"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Break time</span><span id="prog-break-val">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-break" style="width:0%;background:var(--amber)"></div></div>
+        </div>
+        <div class="progress-wrap" style="margin-bottom:0">
+          <div class="progress-label"><span>Sleep</span><span id="prog-sleep-val">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-sleep" style="width:0%;background:var(--purple)"></div></div>
+        </div>
+      </div>
+
+      <div class="card-label">Smart notifications</div>
+      <div id="notifications-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('schedule')"><i class="ti ti-calendar"></i><span>Schedule</span></button>
+    <button class="nav-btn" onclick="switchTab('breaks')"><i class="ti ti-coffee"></i><span>Breaks</span></button>
+    <button class="nav-btn" onclick="switchTab('activities')"><i class="ti ti-run"></i><span>Activities</span></button>
+    <button class="nav-btn" onclick="switchTab('burnout')"><i class="ti ti-heart-rate-monitor"></i><span>Wellness</span></button>
+  </nav>
+</div>
+
+<script>
+const COLORS = { school:'#1D9E75', extra:'#BA7517', work:'#185FA5', sleep:'#534AB7' };
+const TEXT_COLORS = { school:'#085041', extra:'#633806', work:'#042C53', sleep:'#26215C' };
+const DAY_START = 360, DAY_RANGE = 1080;
+
+let entries = { school:[], extra:[], work:[] };
+let breaks = [];
+let moodVal = 0;
+let selectedDurs = {};
+
+function timeToMin(t) { const [h,m] = t.split(':').map(Number); return h*60+m; }
+function minToDisplay(m) { const h=Math.floor(m/60)%24, mn=m%60, ap=h<12?'AM':'PM', dh=h%12||12; return `${dh}:${String(mn).padStart(2,'0')} ${ap}`; }
+function pct(min) { return Math.max(0,Math.min(100,((min-DAY_START)/DAY_RANGE)*100)); }
+
+// Persist to localStorage
+function save() { localStorage.setItem('fb_entries', JSON.stringify(entries)); localStorage.setItem('fb_sleep', JSON.stringify({start:document.getElementById('sleep-start').value,end:document.getElementById('sleep-end').value})); localStorage.setItem('fb_breaks', JSON.stringify(breaks)); }
+function load() {
+  const e = localStorage.getItem('fb_entries'); if(e) entries = JSON.parse(e);
+  const s = localStorage.getItem('fb_sleep'); if(s) { const d=JSON.parse(s); document.getElementById('sleep-start').value=d.start; document.getElementById('sleep-end').value=d.end; }
+  const b = localStorage.getItem('fb_breaks'); if(b) breaks = JSON.parse(b);
+  ['school','extra','work'].forEach(renderEntries);
+  buildTimeline(); renderBreakList(); buildNotifications();
+}
+
+function addEntry(type) {
+  const id = Date.now();
+  const defaults = { school:'Math class', extra:'Soccer practice', work:'Shift' };
+  entries[type].push({ id, name:defaults[type], start:'08:00', end:'09:00' });
+  renderEntries(type); buildTimeline(); save();
+}
+function deleteEntry(type, id) {
+  entries[type] = entries[type].filter(e => e.id !== id);
+  renderEntries(type); buildTimeline(); save();
+}
+function renderEntries(type) {
+  const cont = document.getElementById(type+'-entries');
+  cont.innerHTML = entries[type].map(e => `
+    <div class="entry-row">
+      <input type="text" value="${e.name}" oninput="updateEntry('${type}',${e.id},'name',this.value)" placeholder="Name">
+      <input type="time" value="${e.start}" oninput="updateEntry('${type}',${e.id},'start',this.value)">
+      <input type="time" value="${e.end}" oninput="updateEntry('${type}',${e.id},'end',this.value)">
+      <button class="del-btn" onclick="deleteEntry('${type}',${e.id})"><i class="ti ti-x" style="font-size:13px"></i></button>
+    </div>`).join('');
+}
+function updateEntry(type, id, field, val) {
+  const e = entries[type].find(x => x.id === id);
+  if (e) { e[field] = val; buildTimeline(); save(); }
+}
+
+function buildTimeline() {
+  let blocks = [];
+  ['school','extra','work'].forEach(t => {
+    entries[t].forEach(e => {
+      const s=timeToMin(e.start), en=timeToMin(e.end);
+      if (en > s) blocks.push({ start:s, end:en, type:t, name:e.name });
+    });
+  });
+  const ss=timeToMin(document.getElementById('sleep-start').value);
+  const se=timeToMin(document.getElementById('sleep-end').value);
+  if (ss > se) { blocks.push({start:ss,end:1440,type:'sleep',name:'Sleep'}); blocks.push({start:0,end:se,type:'sleep',name:'Sleep'}); }
+  else { blocks.push({start:ss,end:se,type:'sleep',name:'Sleep'}); }
+
+  const html = blocks.map(b => {
+    const l = pct(b.start), w = Math.max(0.3, pct(b.end)-pct(b.start));
+    return `<div class="tl-block" style="left:${l}%;width:${w}%;background:${COLORS[b.type]};color:${TEXT_COLORS[b.type]}" title="${b.name}">${w>5?b.name.split(' ')[0]:''}</div>`;
+  }).join('');
+
+  const breakOverlay = breaks.map(b => {
+    const l = pct(b.start), w = Math.max(0.3, pct(b.end)-pct(b.start));
+    return `<div class="tl-block" style="left:${l}%;width:${w}%;background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5)"></div>`;
+  }).join('');
+
+  document.getElementById('timeline-bar').innerHTML = html;
+  const b2 = document.getElementById('timeline-bar-2');
+  if (b2) b2.innerHTML = html + breakOverlay;
+  updateMetrics(blocks);
+}
+
+function analyzeBreaks() {
+  const allBlocks = [];
+  ['school','extra','work'].forEach(t => {
+    entries[t].forEach(e => {
+      const s=timeToMin(e.start), en=timeToMin(e.end);
+      if (en > s) allBlocks.push({start:s,end:en});
+    });
+  });
+  allBlocks.sort((a,b) => a.start-b.start);
+  breaks = [];
+  const wakeMin = timeToMin(document.getElementById('sleep-end').value);
+  let cursor = wakeMin;
+  allBlocks.forEach(b => { if(b.start>cursor+4) breaks.push({start:cursor,end:b.start,dur:b.start-cursor}); cursor=Math.max(cursor,b.end); });
+  const bedMin = timeToMin(document.getElementById('sleep-start').value);
+  if (bedMin > cursor+4) breaks.push({start:cursor,end:bedMin,dur:bedMin-cursor});
+  breaks = breaks.filter(b => b.dur>=5 && b.dur<=240);
+  save(); buildTimeline(); renderBreakList(); buildNotifications();
+  switchTab('breaks');
+}
+
+function renderBreakList() {
+  const cont = document.getElementById('break-list-container');
+  if (!cont) return;
+  if (breaks.length === 0) {
+    cont.innerHTML = '<div class="empty-state"><i class="ti ti-coffee"></i><p>No breaks detected yet.<br>Add your schedule and tap Analyze.</p></div>';
+    return;
+  }
+  cont.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px">'+breaks.map(b => {
+    const badge = b.dur<=20 ? `<span class="badge badge-short">${b.dur} min</span>` : `<span class="badge badge-long">${b.dur} min</span>`;
+    return `<div class="break-item"><div><div class="break-time">${minToDisplay(b.start)} – ${minToDisplay(b.end)}</div><div class="break-dur-label">${b.dur<60?b.dur+' minute break':Math.floor(b.dur/60)+'h '+(b.dur%60)+'m free'}</div></div>${badge}</div>`;
+  }).join('') + '</div>';
+  updateNextBreakHint();
+}
+
+function updateNextBreakHint() {
+  const hint = document.getElementById('next-break-hint');
+  if (!hint) return;
+  const nowMin = new Date().getHours()*60+new Date().getMinutes();
+  const next = breaks.find(b => b.start > nowMin);
+  if (next) {
+    const diff = next.start - nowMin;
+    hint.innerHTML = `Next break at <strong>${minToDisplay(next.start)}</strong> — ${diff<60?diff+' min away':Math.floor(diff/60)+'h away'} (${next.dur} min window)`;
+  } else {
+    hint.textContent = 'No upcoming breaks today. Great job staying on schedule!';
+  }
+}
+
+function buildNotifications() {
+  const list = document.getElementById('notifications-list');
+  if (!list) return;
+  const msgs = [];
+  breaks.forEach(b => {
+    if (b.dur>=5&&b.dur<=20) msgs.push({icon:'ti-walk',style:'teal',title:'Break coming up',body:`You have a ${b.dur}-min window at ${minToDisplay(b.start)}. Want to stretch?`,time:minToDisplay(b.start)});
+    if (b.dur>30) msgs.push({icon:'ti-yoga',style:'amber',title:'Rest opportunity',body:`${b.dur} minutes free from ${minToDisplay(b.start)} — great time to move or reset.`,time:minToDisplay(b.start)});
+  });
+  if (msgs.length===0) msgs.push({icon:'ti-bell',style:'teal',title:'No notifications yet',body:'Add your schedule to unlock smart wellness nudges.',time:''});
+  list.innerHTML = msgs.slice(0,5).map(m => `
+    <div class="notif-item">
+      <div class="notif-icon ${m.style}"><i class="ti ${m.icon}"></i></div>
+      <div style="flex:1"><div class="notif-title">${m.title}</div><div class="notif-body">${m.body}</div></div>
+      ${m.time?`<div class="notif-time">${m.time}</div>`:''}
+    </div>`).join('');
+}
+
+function updateMetrics(blocks) {
+  const ss=timeToMin(document.getElementById('sleep-start').value);
+  const se=timeToMin(document.getElementById('sleep-end').value);
+  const sleepHrs = (se<ss?(1440-ss+se):(se-ss))/60;
+  document.getElementById('m-sleep').textContent = sleepHrs.toFixed(1);
+  document.getElementById('m-breaks').textContent = breaks.length;
+  let scheduledMin=0;
+  blocks.forEach(b=>{ if(b.type!=='sleep') scheduledMin+=(b.end-b.start); });
+  const breakMin = breaks.reduce((a,b)=>a+b.dur,0);
+  const sleepMin = Math.round(sleepHrs*60);
+  document.getElementById('prog-sched').style.width = Math.min(100,Math.round(scheduledMin/1440*100))+'%';
+  document.getElementById('prog-sched-val').textContent = Math.round(scheduledMin/1440*100)+'%';
+  document.getElementById('prog-break').style.width = Math.min(100,Math.round(breakMin/1440*100))+'%';
+  document.getElementById('prog-break-val').textContent = Math.round(breakMin/1440*100)+'%';
+  document.getElementById('prog-sleep').style.width = Math.min(100,Math.round(sleepMin/1440*100))+'%';
+  document.getElementById('prog-sleep-val').textContent = Math.round(sleepMin/1440*100)+'%';
+  let score=50;
+  if(sleepHrs>=7&&sleepHrs<=9) score+=20; else if(sleepHrs>=6) score+=10;
+  if(breaks.length>=3) score+=15; else if(breaks.length>=1) score+=8;
+  if(breakMin/(scheduledMin||1)>.1) score+=10;
+  if(moodVal>=4) score+=10;
+  document.getElementById('m-score').textContent = Math.min(100,score);
+}
+
+const actData = [
+  {icon:'ti-body-scan',name:'Full body stretch',desc:'Loosen up after sitting',dur:[5,10,15]},
+  {icon:'ti-brain',name:'Mindful breathing',desc:'Calm and reset focus',dur:[3,5,10]},
+  {icon:'ti-walk',name:'Walk around',desc:'Get blood flowing',dur:[5,10,15]},
+  {icon:'ti-sun',name:'Sun exposure',desc:'Quick outdoor reset',dur:[5,10]},
+  {icon:'ti-dumbbell',name:'Desk exercises',desc:'Seated movement routine',dur:[5,10]},
+  {icon:'ti-eye-closed',name:'Eye rest',desc:'20-20-20 rule',dur:[2,5]},
+];
+function renderActivities() {
+  document.getElementById('activity-grid').innerHTML = actData.map((a,i) => `
+    <div class="act-card" id="act-${i}" onclick="toggleAct(${i})">
+      <i class="ti ${a.icon} act-icon"></i>
+      <div class="act-name">${a.name}</div>
+      <div class="act-desc">${a.desc}</div>
+      <div class="dur-row">${a.dur.map(d=>`<div class="dur-opt ${selectedDurs[i]===d?'active':''}" onclick="event.stopPropagation();selectDur(${i},${d})">${d}m</div>`).join('')}</div>
+    </div>`).join('');
+}
+function toggleAct(i) { document.getElementById('act-'+i).classList.toggle('selected'); }
+function selectDur(i,d) { selectedDurs[i]=d; renderActivities(); }
+function toggleChip(el) { el.classList.toggle('active'); }
+
+function setMood(btn, val) {
+  moodVal = val;
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const msgs = ['Take it easy today — rest is productive too.','Make sure to use your breaks fully today.','You\'re managing well. Keep the rhythm.','Nice! Keep the energy going with short movement breaks.','You\'re on fire — just make sure to cool down with rest too.'];
+  document.getElementById('mood-feedback').textContent = msgs[val-1];
+  buildTimeline();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', ['schedule','breaks','activities','burnout'][i]===name));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='breaks') { buildTimeline(); renderBreakList(); }
+  if (name==='burnout') buildNotifications();
+  if (name==='activities') updateNextBreakHint();
+}
+
+function tick() { document.getElementById('clock').textContent = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+tick(); setInterval(tick, 10000);
+renderActivities(); buildNotifications();
+
+// Service worker
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+// Load saved data
+load();
+</script>
+</body>
+</html>
